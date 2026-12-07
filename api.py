@@ -566,7 +566,7 @@ def _openai_financial_answer(question: str, overview: dict[str, Any], proactive:
             pass
         diagnostic = error_code or error_type or "sem código"
         logging.warning("O provedor de IA retornou HTTP %s (%s).", error.code, diagnostic)
-        if error.code == 429 and error_code == "insufficient_quota":
+        if error.code == 429 and error_code in {"insufficient_quota", "credit_balance_exhausted", "billing_hard_limit_reached"}:
             raise RuntimeError("A chave da OpenAI foi aceita, mas a conta da API está sem créditos ou atingiu o limite de gastos. A cobrança da API é separada da assinatura ChatGPT. Ative o faturamento ou ajuste o limite de gastos no painel da OpenAI. As dicas locais continuam disponíveis.") from None
         if error.code == 429 and error_code == "rate_limit_exceeded":
             raise RuntimeError("A IA atingiu um limite temporário de requisições. Aguarde alguns minutos e tente novamente. As dicas locais continuam disponíveis.") from None
