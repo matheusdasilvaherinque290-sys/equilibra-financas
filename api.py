@@ -555,7 +555,27 @@ def _openai_financial_answer(question: str, overview: dict[str, Any], proactive:
         with urlopen(request, timeout=25) as response:
             result = json.loads(response.read().decode("utf-8"))
     except HTTPError as error:
-        logging.warning("O provedor de IA retornou HTTP %s.", error.code)
+        error_code = None
+        error_type = None
+        try:
+            provider_error = json.loads(error.read().decode("utf-8")).get("error", {})
+            if isinstance(provider_error, dict):
+                error_code = provider_error.get("code")
+                error_type = provider_error.get("type")
+        except (UnicodeDecodeError, json.JSONDecodeError, OSError):
+            pass
+        diagnostic = error_code or error_type or "sem código"
+        logging.warning("O provedor de IA retornou HTTP %s (%s).", error.code, diagnostic)
+        if error.code == 429 and error_code == "insufficient_quota":
+            raise RuntimeError("A chave da OpenAI foi aceita, mas a conta da API está sem créditos ou atingiu o limite de gastos. A cobrança da API é separada da assinatura ChatGPT. Ative o faturamento ou ajuste o limite de gastos no painel da OpenAI. As dicas locais continuam disponíveis.") from None
+        if error.code == 429 and error_code == "rate_limit_exceeded":
+            raise RuntimeError("A IA atingiu um limite temporário de requisições. Aguarde alguns minutos e tente novamente. As dicas locais continuam disponíveis.") from None
+        if error.code == 429:
+            raise RuntimeError("O provedor limitou esta solicitação (HTTP 429). Confira os créditos e o limite de gastos da API OpenAI; se estiverem ativos, aguarde um pouco e tente novamente. As dicas locais continuam disponíveis.") from None
+        if error.code == 401:
+            raise RuntimeError("A chave da OpenAI foi recusada. Confira a chave configurada no servidor.") from None
+        if error.code == 403:
+            raise RuntimeError("O projeto OpenAI não tem acesso ao modelo configurado. Confira as permissões do projeto.") from None
         raise RuntimeError("A IA não conseguiu responder agora. Suas observações locais continuam disponíveis.") from None
     except (URLError, TimeoutError, OSError):
         raise RuntimeError("Não foi possível conectar à IA agora. Tente novamente mais tarde.") from None
@@ -660,3 +680,4 @@ def delete_account(body: DeleteAccountRequest, response: Response, user: User = 
     _clear_refresh_cookie(response)
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
+
