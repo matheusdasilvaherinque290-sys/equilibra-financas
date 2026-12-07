@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+.equilibra_secret
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+outputs/
+work/
