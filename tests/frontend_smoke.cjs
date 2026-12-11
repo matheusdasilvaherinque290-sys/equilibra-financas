@@ -224,6 +224,7 @@ test('deixa observações financeiras proativas e guarda a IA generativa atrás 
   assert.match(api, /registered_records_this_month/);
   assert.match(app, /ai_consent:aiConsentEnabled\(\)/);
   assert.match(api, /if body\.ai_consent and provider_enabled and os\.getenv\("OPENAI_API_KEY"/);
+  assert.match(app, /consentTitle\.textContent=!assistantProviderAvailable\?/);
   assert.match(app, /checkbox\.disabled=!syncUser\|\|!syncReady\|\|\(!assistantProviderAvailable&&!checkbox\.checked\)/);
   assert.match(api, /"store": False/);
 });
