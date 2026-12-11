@@ -503,7 +503,13 @@ def read_notification(alert_id: str, user: User = Depends(current_user), db: Ses
 @router.get("/assistant/status")
 def assistant_status() -> dict[str, Any]:
     configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
-    return {"generative_available": configured, "model": os.getenv("OPENAI_MODEL", "gpt-6-luna") if configured else None}
+    enabled = os.getenv("OPENAI_GENERATIVE_ENABLED", "true").strip().lower() == "true"
+    return {
+        "generative_available": configured and enabled,
+        "generative_configured": configured,
+        "generative_reason": "credits_unavailable" if configured and not enabled else (None if configured else "not_configured"),
+        "model": os.getenv("OPENAI_MODEL", "gpt-6-luna") if configured and enabled else None,
+    }
 
 
 def _openai_financial_answer(question: str, overview: dict[str, Any], proactive: bool = False) -> tuple[str, str]:
@@ -648,15 +654,22 @@ def assistant_query(body: AssistantQuestion, user: User = Depends(current_user),
         answer = f"Neste mês, os registros mostram R$ {actual['income']:.2f} de entradas, R$ {actual['expenses']:.2f} de despesas realizadas e R$ {plan['expenses']:.2f} em despesas previstas. O saldo após economias registradas é R$ {actual['balance_after_savings']:.2f}. Considere também R$ {overview['debt_balance_total']:.2f} em dívidas cadastradas e confira se os registros estão atualizados."
     elif any(word in q for word in ("investimento", "investir", "acao", "comprar", "vender")):
         answer = "Posso explicar risco, liquidez, volatilidade e diversificação, mas não recomendo compra, venda ou aplicação em ativos específicos. As cotações e métricas disponíveis são históricas e não determinam o que é adequado para você."
-    if body.ai_consent and os.getenv("OPENAI_API_KEY", "").strip():
+    provider_enabled = os.getenv("OPENAI_GENERATIVE_ENABLED", "true").strip().lower() == "true"
+    if body.ai_consent and provider_enabled and os.getenv("OPENAI_API_KEY", "").strip():
         try:
             generated, model = _openai_financial_answer(body.question, overview, body.proactive)
             return {"answer": generated, "source": "IA generativa com resumo agregado", "model": model, "model_connected": True, "read_only": True}
         except (RuntimeError, ValueError) as error:
             logging.warning("A orientação generativa falhou; mantendo a resposta local.")
             return {"answer": answer, "source": "regras locais", "model_connected": False, "read_only": True, "warning": str(error)}
-    ai_available = bool(os.getenv("OPENAI_API_KEY", "").strip())
-    return {"answer": answer, "source": "regras determinísticas do servidor", "model_connected": False, "ai_available": ai_available, "warning": "A IA generativa ainda não foi configurada neste servidor. Esta resposta usa cálculos locais." if body.ai_consent and not ai_available else None, "read_only": True}
+    ai_available = provider_enabled and bool(os.getenv("OPENAI_API_KEY", "").strip())
+    warning = None
+    if body.ai_consent and not ai_available:
+        if not provider_enabled:
+            warning = "A IA generativa está pausada até que haja créditos disponíveis na API OpenAI. Suas dicas locais continuam ativas."
+        else:
+            warning = "A IA generativa ainda não foi configurada neste servidor. Esta resposta usa cálculos locais."
+    return {"answer": answer, "source": "regras determinísticas do servidor", "model_connected": False, "ai_available": ai_available, "warning": warning, "read_only": True}
 
 
 @router.delete("/auth/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
