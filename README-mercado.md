@@ -1,6 +1,6 @@
 # Equilibra — gestão financeira inteligente
 
-O Equilibra conserva o app web, sincroniza dados por conta e atualiza cotações automaticamente enquanto está aberto. A área de orientação combina observações locais proativas com IA generativa opcional no servidor.
+O Equilibra conserva o app web e sincroniza dados por conta. Investimentos podem ser anotados manualmente; cotações automáticas ficam desativadas em produção até que uma fonte licenciada seja contratada e testada. A área de orientação combina observações locais proativas com IA generativa opcional no servidor, sujeita à disponibilidade e aos créditos da API.
 
 ## Usar localmente no Windows
 
@@ -12,7 +12,7 @@ O Equilibra conserva o app web, sincroniza dados por conta e atualiza cotações
 
 No macOS/Linux, crie o ambiente virtual, instale requirements.txt e execute start_mac_linux.sh conforme o sistema.
 
-Para ativar a IA generativa, copie .env.example para .env e informe OPENAI_API_KEY. O modelo padrão é gpt-6-luna; é possível alterar com OPENAI_MODEL. Sem chave, as observações automáticas locais funcionam e o consultor usa regras determinísticas. O uso da API pode gerar cobrança para o responsável pela chave.
+Para ativar a IA generativa, copie .env.example para .env e informe OPENAI_API_KEY. O modelo padrão é gpt-6-luna; é possível alterar com OPENAI_MODEL. Se os créditos acabarem, configure OPENAI_GENERATIVE_ENABLED=false para pausar chamadas e manter o consultor local. A API pode gerar cobrança separada da assinatura ChatGPT.
 
 Sem conta ou conexão ao servidor, o consultor também responde neste aparelho com regras determinísticas baseadas nos lançamentos locais; nenhuma informação é enviada nessa resposta. A IA generativa continua dependendo de chave configurada no servidor, consentimento explícito e conta conectada.
 
@@ -62,7 +62,7 @@ A chave da API deve ser guardada no arquivo .env do operador; não coloque uma c
 
 ## Mercado e investimentos
 
-Códigos brasileiros comuns da B3 (por exemplo, PETR4 e BOVA11) recebem automaticamente o sufixo .SA, inclusive ativos já cadastrados. O app consulta automaticamente preços diários ajustados com yfinance ao abrir, quando volta à tela de investimentos e quando a conexão retorna; enquanto estiver visível, tenta atualizar a cada 15 minutos. O servidor mantém cache por 15 minutos. O serviço consulta até um ano e calcula volatilidade, drawdown máximo, VaR/CVaR históricos, concentração e correlação. O histórico conserva as quantidades atuais e não é o retorno pessoal da carteira. Cotações estrangeiras dependem da disponibilidade de câmbio. Dados podem atrasar, falhar ou ser revistos; não há operação de ordens.
+No modo local de desenvolvimento, códigos brasileiros comuns da B3 (por exemplo, PETR4 e BOVA11) recebem automaticamente o sufixo .SA. O protótipo consulta preços diários ajustados com yfinance e calcula métricas históricas de risco. Esse provedor está desativado na publicação de produção; os usuários ainda podem registrar e atualizar valores manualmente. Os dados podem atrasar, falhar ou ser revistos; não há operação de ordens. O histórico conserva as quantidades atuais e não é o retorno pessoal da carteira. Cotações estrangeiras dependem da disponibilidade de câmbio. Dados podem atrasar, falhar ou ser revistos; não há operação de ordens.
 
 O [yfinance](https://github.com/ranaroussi/yfinance) não é afiliado nem endossado pela Yahoo Finance; seu mantenedor indica uso pessoal/educacional e orienta consultar os termos da Yahoo para os dados. Por isso, o servidor recusa consultas de cotação em `APP_ENV=production` até que uma fonte licenciada e apropriada seja escolhida e revisada. O [Awesome Quant](https://github.com/wilsonfreitas/awesome-quant#portfolio-optimization--risk-analysis) é uma lista curada de referências, não uma biblioteca única; ela orienta a seleção de métricas de risco.
 
