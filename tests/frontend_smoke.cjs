@@ -197,6 +197,23 @@ test('não oferece cotações automáticas na publicação sem fonte licenciada'
   assert.match(html, /Acompanhamento da carteira/);
 });
 
+test('não chama o provedor de mercado quando cotações estão indisponíveis', async () => {
+  const renderStart=app.indexOf('function renderMarketPanel('),refreshStart=app.indexOf('async function refreshMarket(',renderStart),refreshEnd=app.indexOf('\nfunction refreshMarketIfStale(',refreshStart);
+  const sources=app.slice(renderStart,refreshStart)+app.slice(refreshStart,refreshEnd);
+  const elements={};
+  const document={querySelectorAll(){return []},getElementById(id){return elements[id]||(elements[id]={textContent:'',className:'',innerHTML:'',hidden:false,classList:{remove(){}}})}};
+  let fetches=0;
+  const context={document,marketDataAvailable:false,marketBusy:false,marketPortfolio:null,marketError:'',marketAssets(){return []},fetch(){fetches++},render(){}};
+  vm.createContext(context);
+  vm.runInContext(sources,context);
+  await context.refreshMarket();
+  assert.equal(fetches,0);
+  assert.equal(elements.refreshMarket.hidden,true);
+  assert.match(elements.marketStatus.textContent,/indisponíveis nesta versão/);
+  assert.equal(elements.marketMetrics.innerHTML,'');
+  assert.equal(elements.marketQuotes.innerHTML,'');
+});
+
 test('deixa observações financeiras proativas e guarda a IA generativa atrás de consentimento', () => {
   const api = fs.readFileSync('api.py', 'utf8');
   assert.match(html, /id="proactiveCoachTitle"/);
@@ -207,6 +224,7 @@ test('deixa observações financeiras proativas e guarda a IA generativa atrás 
   assert.match(api, /registered_records_this_month/);
   assert.match(app, /ai_consent:aiConsentEnabled\(\)/);
   assert.match(api, /if body\.ai_consent and provider_enabled and os\.getenv\("OPENAI_API_KEY"/);
+  assert.match(app, /checkbox\.disabled=!syncUser\|\|!syncReady\|\|\(!assistantProviderAvailable&&!checkbox\.checked\)/);
   assert.match(api, /"store": False/);
 });
 
