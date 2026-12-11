@@ -195,10 +195,10 @@ def home() -> FileResponse:
 
 
 @app.get("/api/health")
-def health() -> dict[str, str]:
+def health() -> dict[str, Any]:
     if os.getenv("APP_ENV", "local").strip().lower() == "production":
-        return {"status": "ok", "provider": "not configured", "market_data": "disabled pending licensed provider", "service": "production"}
-    return {"status": "ok", "provider": "Yahoo Finance through yfinance", "market_data": "personal/educational preview", "service": "local-only"}
+        return {"status": "ok", "provider": "not configured", "market_data": "disabled pending licensed provider", "market_data_available": False, "service": "production"}
+    return {"status": "ok", "provider": "Yahoo Finance through yfinance", "market_data": "personal/educational preview", "market_data_available": True, "service": "local-only"}
 
 
 @app.post("/api/market/portfolio")
